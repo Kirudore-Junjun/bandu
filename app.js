@@ -100,7 +100,14 @@ function ensureChapters(bid){
 }
 
 /* ---------- progress (on this device) ---------- */
-function loadProg(){try{const p=JSON.parse(ls('bandu-prog')||'null');if(p)S.prog={status:p.status||{},notes:p.notes||{},starred:p.starred||{},liked:p.liked||{},recent:p.recent||{}}}catch(e){}
+/* books merged into another: old chapter ids "<old>-<key>" now live at "<new><prefix><key>" */
+const MERGED=[['calvino-american-lessons-zh','calvino-six-memos','-zh-']];
+function migrateProg(p){if(!p||typeof p!=='object')return p;let j=JSON.stringify(p);
+  for(const [o,n,pre] of MERGED)j=j.split('"'+o+'-').join('"'+n+pre);
+  p=JSON.parse(j);const r=p.recent||{};
+  for(const [o,n] of MERGED)if(r[o]){if(!r[n]||(r[n].t||0)<(r[o].t||0))r[n]=r[o];delete r[o]}
+  return p}
+function loadProg(){try{const p=migrateProg(JSON.parse(ls('bandu-prog')||'null'));if(p)S.prog={status:p.status||{},notes:p.notes||{},starred:p.starred||{},liked:p.liked||{},recent:p.recent||{}}}catch(e){}
   try{const f=JSON.parse(ls('bandu-filter')||'null');if(f)S.f=Object.assign(S.f,f,{q:''})}catch(e){}}
 function saveProg(){ls('bandu-prog',JSON.stringify(S.prog));idbPut('prog-backup',JSON.stringify(S.prog))}
 function setStatus(cid,val){S.prog.status[cid]=S.prog.status[cid]===val?'':val;if(!S.prog.status[cid])delete S.prog.status[cid];saveProg();render()}
@@ -117,7 +124,7 @@ function backup(){
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 async function restore(file){
-  try{const d=JSON.parse(await file.text());const p=d.progress||d;
+  try{const d=JSON.parse(await file.text());const p=migrateProg(d.progress||d);
     if(!p||typeof p!=='object'||!('status' in p||'notes' in p||'starred' in p||'liked' in p))throw 0;
     S.prog.recent=S.prog.recent||{};for(const k in (p.recent||{})){if(!S.prog.recent[k]||S.prog.recent[k].t<p.recent[k].t)S.prog.recent[k]=p.recent[k]}
     /* merge: keep what is here, add what the backup has */
@@ -379,13 +386,15 @@ function viewReader(cid){
   return bar('c-'+cid,t('guide'),`${lab(c.label)} · ${c.titleEn}`,`<button class="chipbtn" data-size="-1" aria-label="${esc(t('smaller'))}">A−</button><button class="chipbtn" data-size="1" aria-label="${esc(t('larger'))}">A+</button>`)+
     `<div class="view"><div id="reader" style="--rs:${size}px"><div class="empty">${esc(t('opening'))}</div></div></div><button class="excerpt" id="excerpt" data-excerpt="${esc(cid)}" hidden>${esc(t('excerpt'))}</button>`;
 }
-function filePicker(c,cid,label,primary){return `<label class="btn${primary?' primary':''}" for="epubfile">${label}</label><input type="file" id="epubfile" accept=".epub,application/epub+zip" data-book="${esc(c.bookId)}" data-cid="${esc(cid)}">`}
+/* a merged book can hold guides for several editions; each edition's epub is stored under its own key */
+const epKey=c=>c.epubKey||c.bookId;
+function filePicker(c,cid,label,primary){return `<label class="btn${primary?' primary':''}" for="epubfile">${label}</label><input type="file" id="epubfile" accept=".epub,application/epub+zip" data-book="${esc(epKey(c))}" data-cid="${esc(cid)}">`}
 /* match a guide's href to a spine path: exact or on a path boundary first (so r14.html never hits r114.html), plain suffix as a fallback */
 const spFind=(sp,h)=>sp.find(x=>x===h||x.endsWith('/'+h))||sp.find(x=>x.endsWith(h));
 async function fillReader(cid){
   const c=findCh(cid);const box=document.getElementById('reader');if(!c||!box)return;
-  let book=S.epubs[c.bookId];
-  if(!book){const buf=await idbGet('epub:'+c.bookId);if(buf){try{book=S.epubs[c.bookId]=await openEpub(buf)}catch(e){book=null}}}
+  const ek=epKey(c);let book=S.epubs[ek];
+  if(!book){const buf=await idbGet('epub:'+ek);if(buf){try{book=S.epubs[ek]=await openEpub(buf)}catch(e){book=null}}}
   if(!document.getElementById('reader'))return;
   if(!book){box.innerHTML=`<div class="loadbox"><b>${esc(t('pickT'))}</b><p>${esc(t('pickP1'))}</p><p>${esc(t('pickP2'))}</p>${filePicker(c,cid,esc(t('pickBtn')),true)}</div>`;return}
   /* a guide covering several whole chapters, each in its own spine file */
@@ -506,7 +515,7 @@ app.addEventListener('click',async e=>{
   if(t.dataset.star){toggleStar(t.dataset.star);return}
   if(t.dataset.like){toggleLike(t.dataset.like);return}
   if(t.dataset.size){const n=Math.min(26,Math.max(14,+(ls('rsize')||18)+(+t.dataset.size)*2));ls('rsize',String(n));const r=document.getElementById('reader');if(r)r.style.setProperty('--rs',n+'px');return}
-  if(t.dataset.tocpick!==undefined){const c=findCh(t.dataset.cid);const b=c&&S.epubs[c.bookId];if(b)await showHref(b,+t.dataset.tocpick,document.getElementById('reader'));return}
+  if(t.dataset.tocpick!==undefined){const c=findCh(t.dataset.cid);const b=c&&S.epubs[epKey(c)];if(b)await showHref(b,+t.dataset.tocpick,document.getElementById('reader'));return}
   for(const [k,a] of [['tag','ftag'],['lang','flang'],['st','fst']])if(t.dataset[a]!==undefined){const v=t.dataset[a];S.f[k]=(k!=='tag'&&S.f[k]===v)?'':v;saveF();render();return}
   if(t.dataset.view){S.f.view=t.dataset.view;if(S.f.view==='cat')S.f.tag='';if(S.f.view==='author')S.f.au='';saveF();render();return}
   if(t.dataset.cat!==undefined){S.f.tag=t.dataset.cat;saveF();render();const l=document.getElementById('booklist');if(l)l.scrollIntoView({block:'start'});return}
@@ -532,7 +541,7 @@ app.addEventListener('change',async e=>{const inp=e.target;if(inp.id!=='epubfile
 loadProg();
 document.documentElement.lang=EN()?'en':'zh-CN';document.title=t('app');
 (async()=>{ /* if localStorage was cleared but IndexedDB survived, bring progress back */
-  if(!ls('bandu-prog')){const b=await idbGet('prog-backup');if(b){try{const p=JSON.parse(b);S.prog={status:p.status||{},notes:p.notes||{},starred:p.starred||{},liked:p.liked||{},recent:p.recent||{}};ls('bandu-prog',b);render()}catch(e){}}}
+  if(!ls('bandu-prog')){const b=await idbGet('prog-backup');if(b){try{const p=migrateProg(JSON.parse(b));S.prog={status:p.status||{},notes:p.notes||{},starred:p.starred||{},liked:p.liked||{},recent:p.recent||{}};ls('bandu-prog',JSON.stringify(S.prog));render()}catch(e){}}}
 })();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 render();
