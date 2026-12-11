@@ -57,7 +57,20 @@ function cx(c){if(!c||!EN())return c;const l=S.chEn[c.bookId];const e=l&&l.find(
 
 /* ---------- helpers ---------- */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+?)\*/g,'$1<em class="en">$2</em>');
+/* inline markdown: **bold**, *italic*; handles adjacent markers like *a**b* and *a***b** */
+const inline=s=>{const t=esc(s);let o='',em=false,b=false;
+  const fix=()=>(em?'</em>':'')+(b?'</strong>':'');
+  for(let i=0;i<t.length;){
+    if(t[i]==='\\'&&t[i+1]==='*'){o+='*';i+=2;continue}
+    if(t[i]!=='*'){o+=t[i++];continue}
+    let n=0;while(t[i+n]==='*')n++;
+    if(n>=3){ if(em){o+='</em>';em=false;o+=b?'</strong>':'<strong>';b=!b}
+              else if(b){o+='</strong>';b=false;o+='<em class="en">';em=true}
+              else{o+='<strong><em class="en">';b=em=true}
+              i+=3;continue}
+    if(n===2){ if(em&&!b){o+='</em><em class="en">'} else {o+=b?'</strong>':'<strong>';b=!b} i+=2;continue}
+    o+=em?'</em>':'<em class="en">';em=!em;i++}
+  return o+fix()};
 function md(src){
   const lines=String(src||'').split('\n');let out='',list=false;
   const close=()=>{if(list){out+='</ul>';list=false}};
