@@ -305,7 +305,7 @@ function viewChapter(cid){
   let h=bar('b-'+bid,t('toc'),bTitle(b),langBtn())+`<div class="view"><div class="chhead"><div class="no">${esc(lab(c.label))}</div><h1>${esc(oTitle(c))}</h1><div class="${EN()?'zhsub':'en'}">${esc(oSub(c))}</div></div>`;
   if(EN()&&!c._en)h+=`<p class="untrans">${esc(t('untrans'))}</p>`;
   if(c.lede)h+=`<p class="lede">${inline(c.lede)}</p>`;
-  h+=`<div class="actions"><button class="btn primary" data-go="r-${esc(cid)}">${esc(t('readOrig'))}</button>
+  h+=`<div class="actions">${c.noRead?'':`<button class="btn primary" data-go="r-${esc(cid)}">${esc(t('readOrig'))}</button>`}
     <button class="btn" aria-pressed="${st==='read'}" data-status="read" data-cid="${esc(cid)}">${esc(t('read'))}</button>
     <button class="btn deepbtn" aria-pressed="${st==='deep'}" data-status="deep" data-cid="${esc(cid)}">${esc(t('deep'))}</button>
     <button class="btn likebtn" aria-pressed="${isLiked(cid)}" data-like="${esc(cid)}" title="${esc(t('likeTip'))}">${esc(isLiked(cid)?t('liked'):t('like'))}</button></div>`;
@@ -323,7 +323,7 @@ function viewChapter(cid){
   h+=`<nav class="dock" aria-label="${esc(t('toc'))}">
     <button class="dk" ${prev?`data-go="c-${esc(prev.id)}"`:'disabled'} aria-label="${esc(t('prev'))}">‹</button>
     <button class="dk dk-toc" data-go="b-${esc(bid)}">${esc(t('toc'))}</button>
-    <button class="dk dk-read" data-go="r-${esc(cid)}">${esc(t('readOrig'))}</button>
+    ${c.noRead?'':`<button class="dk dk-read" data-go="r-${esc(cid)}">${esc(t('readOrig'))}</button>`}
     <button class="dk dk-like" aria-pressed="${isLiked(cid)}" data-like="${esc(cid)}" aria-label="${esc(t('likeTip'))}">${isLiked(cid)?'♥':'♡'}</button>
     <button class="dk" ${next?`data-go="c-${esc(next.id)}"`:'disabled'} aria-label="${esc(t('next'))}">›</button></nav>`;
   return h+'</div>';
