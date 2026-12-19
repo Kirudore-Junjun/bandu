@@ -20,7 +20,7 @@ zh:{app:'伴读书房',shelf:'书架',myShelf:'我的书架',tagline:'先看导�
   pickT:'选择这本书的 epub 文件',pickP1:'文件只在这台设备上打开和保存，不会上传。',pickP2:'选过一次后，这台设备会记住它。',pickBtn:'选择 epub 文件',
   noTocT:'没在目录里自动找到这一章',noTocP:'请从下面选择对应的章节。',otherFile:'换一个 epub 文件',badCh:'这一章的文件打不开。',
   parsing:'正在解析 epub…',badEpub:'这个文件打不开，请确认是 epub 格式。',selFirst:'先长按选中一段原文',excerpted:'已摘录到本章笔记',excerpt:'摘录选中',
-  q:'问',like:'♡ 喜欢',liked:'♥ 已喜欢',likeTip:'标记喜欢，之后回来细读',likedBtn:'♥ 喜欢的导读',likedTitle:'喜欢的导读',likedBooks:'喜欢的书',likedChs:'喜欢的章节',likedF:'♥ 喜欢',likeBook:'♡ 喜欢这本书',likedBook:'♥ 已喜欢这本书',noLikes:'还没有喜欢的导读。快速翻导读时，在章节页或目录里点 ♡ 标上，之后回这里细读。',switchTo:'EN',switchLabel:'Switch to English',untrans:'',enCount:''},
+  q:'问',like:'♡ 喜欢',liked:'♥ 已喜欢',likeTip:'标记喜欢，之后回来细读',likedBtn:'♥ 喜欢的导读',likedTitle:'喜欢的导读',likedBooks:'喜欢的书',likedChs:'喜欢的章节',likedF:'♥ 喜欢',likeBook:'♡ 喜欢这本书',likedBook:'♥ 已喜欢这本书',noLikes:'还没有喜欢的导读。快速翻导读时，在章节页或目录里点 ♡ 标上，之后回这里细读。',switchTo:'EN',switchLabel:'Switch to English',untrans:'',enCount:'',castT:'本章人物',castAll:'人物关系表 ›'},
 en:{app:'Bandu Reading Room',shelf:'Shelf',myShelf:'My Shelf',tagline:'Read the guide for the key points, then go back to the book for a close read.',toc:'Contents',guide:'Guide',
   reading:'Reading',done:'Finished',fresh:'Not started',cont:'Continue reading',last:'Last: ',tocLabel:'Contents',search:'Search title or author',all:'All',
   zhBooks:'Chinese',nBooks:'%n books',nBooks2:'%n books',cats:'Categories',vAuthor:'Authors',auMulti:'Several books',auOne:'Other authors',vGrid:'Covers',vList:'List',enBooks:'English',nlBooks:'Dutch',esBooks:'Spanish',noMatch:'No books match.',shelfFail:'Could not load the shelf. The first visit needs a connection; please refresh later.',
@@ -35,7 +35,7 @@ en:{app:'Bandu Reading Room',shelf:'Shelf',myShelf:'My Shelf',tagline:'Read the 
   pickT:'Choose this book’s epub file',pickP1:'The file is opened and kept only on this device. It is never uploaded.',pickP2:'After the first time, this device remembers it.',pickBtn:'Choose epub file',
   noTocT:'Couldn’t find this chapter in the table of contents',noTocP:'Pick the matching chapter below.',otherFile:'Use a different epub file',badCh:'This chapter’s file can’t be opened.',
   parsing:'Reading the epub…',badEpub:'This file can’t be opened. Is it an epub?',selFirst:'Long-press to select a passage first',excerpted:'Saved to this chapter’s notes',excerpt:'Save selection',
-  q:'Q',like:'♡ Like',liked:'♥ Liked',likeTip:'Mark it to come back for a close read',likedBtn:'♥ Liked guides',likedTitle:'Liked guides',likedBooks:'Liked books',likedChs:'Liked chapters',likedF:'♥ Liked',likeBook:'♡ Like this book',likedBook:'♥ Liked this book',noLikes:'Nothing liked yet. While skimming guides, tap ♡ on a chapter page or in the contents, then come back here for a close read.',switchTo:'中文',switchLabel:'切换到中文',untrans:'This guide hasn’t been translated yet, so it is shown in Chinese.',enCount:' in English'}};
+  q:'Q',like:'♡ Like',liked:'♥ Liked',likeTip:'Mark it to come back for a close read',likedBtn:'♥ Liked guides',likedTitle:'Liked guides',likedBooks:'Liked books',likedChs:'Liked chapters',likedF:'♥ Liked',likeBook:'♡ Like this book',likedBook:'♥ Liked this book',noLikes:'Nothing liked yet. While skimming guides, tap ♡ on a chapter page or in the contents, then come back here for a close read.',switchTo:'中文',switchLabel:'切换到中文',untrans:'This guide hasn’t been translated yet, so it is shown in Chinese.',enCount:' in English',castT:'Characters',castAll:'Character map ›'}};
 const t=k=>(L[UI]&&L[UI][k]!==undefined?L[UI][k]:L.zh[k]);
 const EN=()=>UI==='en';
 function setUI(v){UI=v;try{localStorage.setItem('bandu-ui',v)}catch(e){}document.documentElement.lang=v==='en'?'en':'zh-CN';document.title=t('app');
@@ -304,6 +304,7 @@ function viewChapter(cid){
   const st=S.prog.status[cid]||'';
   let h=bar('b-'+bid,t('toc'),bTitle(b),langBtn())+`<div class="view"><div class="chhead"><div class="no">${esc(lab(c.label))}</div><h1>${esc(oTitle(c))}</h1><div class="${EN()?'zhsub':'en'}">${esc(oSub(c))}</div></div>`;
   if(EN()&&!c._en)h+=`<p class="untrans">${esc(t('untrans'))}</p>`;
+  if(c.cast&&c.cast.length){const cm=chs.find(x=>x.key==='cast');h+=`<div class="cast"><b>${esc(t('castT'))}</b>${c.cast.map(x=>`<span>${esc(x)}</span>`).join('')}${cm?`<a href="#c-${esc(cm.id)}">${esc(t('castAll'))}</a>`:''}</div>`}
   if(c.lede)h+=`<p class="lede">${inline(c.lede)}</p>`;
   h+=`<div class="actions">${c.noRead?'':`<button class="btn primary" data-go="r-${esc(cid)}">${esc(t('readOrig'))}</button>`}
     <button class="btn" aria-pressed="${st==='read'}" data-status="read" data-cid="${esc(cid)}">${esc(t('read'))}</button>
